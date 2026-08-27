@@ -12,6 +12,9 @@ const supabase = createClient(
 const app = express();
 app.use(express.json());
 
+//##############################
+// API Endpoints
+//##############################
 app.get("/", (req, res) => {
   res.send("Welcome to the Supabase Auth API!");
 });
@@ -48,6 +51,22 @@ app.post("/auth/login", async (req, res) => {
   res.status(200).json({ message: "User logged in successfully", data });
 });
 
+app.get("/public/info", (req, res) => {
+  res
+    .status(200)
+    .json({ message: "This is a public endpoint accessible to everyone." });
+});
+
+app.get("/protected/profile", async (req, res) => {
+  if (!req.headers.authorization) {
+    res.status(401).json({ error: "Authorization header is missing" });
+    return;
+  }
+});
+
+// ##############################
+// Start the server
+// ##############################
 const PORT = process.env.PORT || 3000;
 
 const server = app.listen(PORT, () => {
