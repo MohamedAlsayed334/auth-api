@@ -13,6 +13,24 @@ const app = express();
 app.use(express.json());
 
 //##############################
+// Middleware for Authentication
+//##############################
+const authenticate = async (req, res, next) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader) {
+    return res.status(401).json({ error: "Authorization header is missing" });
+  }
+  const token = authHeader.split(" ")[1];
+  const { data: user, error } = await supabase.auth.getUser(token);
+  if (error) {
+    return res.status(error.status || 500).json({ error: error.message });
+  }
+  req.user = user;
+  next();
+};
+//##############################
+
+//##############################
 // API Endpoints
 //##############################
 app.get("/", (req, res) => {
@@ -51,24 +69,26 @@ app.post("/auth/login", async (req, res) => {
   res.status(200).json({ message: "User logged in successfully", data });
 });
 
+app.post("/auth/logout", authenticate, async (req, res) => {
+  const { error } = await supabase.auth.signOut();
+  if (error) {
+    return res.status(error.status || 500).json({ error: error.message });
+  }
+  res.status(200).json({ message: "User logged out successfully" });
+});
+
 app.get("/public/info", (req, res) => {
   res
     .status(200)
     .json({ message: "This is a public endpoint accessible to everyone." });
 });
 
-app.get("/protected/profile", async (req, res) => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader) {
-    res.status(401).json({ error: "Authorization header is missing" });
-    return;
-  }
-  const token = authHeader.split(" ")[1];
-  const { data: user, error } = await supabase.auth.getUser(token);
-  if (error) {
-    return res.status(error.status || 500).json({ error: error.message });
-  }
-  res.status(200).json({ message: "Protected profile data", user });
+app.get("/protected/profile", authenticate, (req, res) => {
+  res.status(200).json({ message: "Protected profile data", user: req.user });
+});
+
+app.get("/protected/dashboard", authenticate, (req, res) => {
+  res.status(200).json({ message: "Protected dashboard data", user: req.user });
 });
 
 // ##############################
